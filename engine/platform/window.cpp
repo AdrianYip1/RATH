@@ -12,6 +12,18 @@ RATH::Window::~Window() {
 	glfwTerminate();
 }
 
+void RATH::Window::waitEvents() {
+	glfwWaitEvents();
+	return;
+}
+
+RATH::FramebufferSize RATH::Window::getFramebufferSize() const {
+	int w = 0, h = 0;
+	glfwGetFramebufferSize(window, &w, &h);
+
+	return { static_cast<u32>(w), static_cast<u32>(h) };
+}
+
 void RATH::Window::initWindow() {
 	glfwInit();
 	glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);

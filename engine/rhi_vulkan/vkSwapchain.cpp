@@ -1,10 +1,9 @@
 #include "vkSwapchain.hpp"
 
-RATH::Swapchain::Swapchain(GLFWwindow* window, Device& device) :
-	_window(window),
+RATH::Swapchain::Swapchain(Device& device, VkExtent2D desiredExtent) :
 	_device(device),
 	swapchainSupport(device.querySwapchainSupport(device.getPhysicalDevice(), device.getSurface())),
-	swapchain(createSwapchain(window, device, swapchainSupport, _format, _extent)),
+	swapchain(createSwapchain(desiredExtent, device, swapchainSupport, _format, _extent)),
 	images(getSwapchainImages(device, swapchain)),
 	imageViews(getImageViews(device, images, _format))
 {
@@ -18,14 +17,7 @@ RATH::Swapchain::~Swapchain() {
 	vkDestroySwapchainKHR(_device.getDevice(), swapchain, nullptr);
 }
 
-void RATH::Swapchain::recreate() {
-	int w = 0, h = 0;
-	glfwGetFramebufferSize(_window, &w, &h);
-	while (w == 0 || h == 0) {
-		glfwWaitEvents();
-		glfwGetFramebufferSize(_window, &w, &h);
-	}
-
+void RATH::Swapchain::recreate(VkExtent2D desiredExtent) {
 	VkDevice vkDev = _device.getDevice();
 
 	vkDeviceWaitIdle(vkDev);
@@ -38,14 +30,14 @@ void RATH::Swapchain::recreate() {
 
 	// Hand the old swapchain to the new one so the driver can reuse resources, then destroy it
 	VkSwapchainKHR oldSwapchain = swapchain;
-	swapchain = createSwapchain(_window, _device, swapchainSupport, _format, _extent, oldSwapchain);
+	swapchain = createSwapchain(desiredExtent, _device, swapchainSupport, _format, _extent, oldSwapchain);
 	vkDestroySwapchainKHR(vkDev, oldSwapchain, nullptr);
 
 	images = getSwapchainImages(_device, swapchain);
 	imageViews = getImageViews(_device, images, _format);
 }
 
-VkSwapchainKHR RATH::Swapchain::createSwapchain(GLFWwindow* window, Device& device, SwapchainSupportDetails swapchainSupport,
+VkSwapchainKHR RATH::Swapchain::createSwapchain(VkExtent2D desiredExtent, Device& device, SwapchainSupportDetails swapchainSupport,
 											    VkFormat& _format, VkExtent2D& _extent, VkSwapchainKHR oldSwapchain) {
 	VkSwapchainKHR swapchain = VK_NULL_HANDLE;
 
@@ -61,11 +53,8 @@ VkSwapchainKHR RATH::Swapchain::createSwapchain(GLFWwindow* window, Device& devi
 
 	VkExtent2D extent = swapchainSupport.capabilities.currentExtent;
 	if (extent.width == UINT32_MAX) {
-		int framebufferW = 0, framebufferH = 0;
-		glfwGetFramebufferSize(window, &framebufferW, &framebufferH);
-
-		extent.width = std::clamp(static_cast<u32>(framebufferW), swapchainSupport.capabilities.minImageExtent.width, swapchainSupport.capabilities.maxImageExtent.width);
-		extent.height = std::clamp(static_cast<u32>(framebufferH), swapchainSupport.capabilities.minImageExtent.height, swapchainSupport.capabilities.maxImageExtent.height);
+		extent.width = std::clamp(static_cast<u32>(desiredExtent.width), swapchainSupport.capabilities.minImageExtent.width, swapchainSupport.capabilities.maxImageExtent.width);
+		extent.height = std::clamp(static_cast<u32>(desiredExtent.height), swapchainSupport.capabilities.minImageExtent.height, swapchainSupport.capabilities.maxImageExtent.height);
 	}
 
 	// Find format

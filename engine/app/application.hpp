@@ -40,5 +40,6 @@ namespace RATH {
 		std::unique_ptr<Render> render;
 		std::vector<std::unique_ptr<Buffer>> vertexBuffers;
 		std::vector<std::unique_ptr<Buffer>> indexBuffers;
+
 	};
 } // namespace RATH

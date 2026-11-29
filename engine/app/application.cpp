@@ -10,6 +10,12 @@
 #include "../rhi_vulkan/vkBuffer.hpp"
 #include "../rhi_vulkan/vkVertex.hpp"
 
+// HELPER CONVERSION FUNCTIONS
+static VkExtent2D toExtent(const RATH::Window& window) {
+	auto size = window.getFramebufferSize();
+	return { size.width, size.height };
+}
+
 static const std::vector<RATH::Vertex> vertices = {
 	{{-0.5f, -0.5f}, {1.0f, 0.0f, 0.0f}},
 	{{0.5f, -0.5f}, {0.0f, 1.0f, 0.0f}},
@@ -24,7 +30,7 @@ static const std::vector<RATH::u16> indices = {
 RATH::Application::Application(const ApplicationConfig& config) :
 	window(std::make_unique<Window>(config.width, config.height, config.title)),
 	device(std::make_unique<Device>(window->getWindow())),
-	swapchain(std::make_unique<Swapchain>(window->getWindow(), *device)),
+	swapchain(std::make_unique<Swapchain>(*device, toExtent(*window))),
 	pipeline(std::make_unique<Pipeline>(*device, GraphicsPipelineConfig{
 				.vertexShaderFilePath = "shaders/basic.vert.spv",
 				.fragmentShaderFilePath = "shaders/basic.frag.spv",
@@ -57,10 +63,17 @@ void RATH::Application::run() {
 		window->pollEvents();
 		onUpdate(0.0f);
 
+		// Check for framebuffer recreation
 		bool outOfDate = render->drawFrame(vertexBuffers, indexBuffers);
 		if (outOfDate || window->getFramebufferResized()) {
 			window->setFramebufferResized(false);
-			swapchain->recreate();
+
+			auto size = window->getFramebufferSize();
+			while (size.width == 0 || size.height == 0) {
+				window->waitEvents();
+				size = window->getFramebufferSize();
+			}
+			swapchain->recreate({size.width, size.height});
 			render->onSwapchainRecreated(*swapchain);
 		}
 	}

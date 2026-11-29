@@ -6,6 +6,11 @@
 struct GLFWwindow;
 
 namespace RATH {
+	struct FramebufferSize {
+		u32 width;
+		u32 height;
+	};
+
 	class Window {
 	public:
 		Window(u32 w, u32 h, const char* windowName);
@@ -22,6 +27,8 @@ namespace RATH {
 		// Changes framebufferResized
 		void setFramebufferResized(bool info);
 		bool getFramebufferResized() { return framebufferResized; };
+		void waitEvents();
+		FramebufferSize getFramebufferSize() const;
 
 	private:
 		GLFWwindow* window = nullptr;
