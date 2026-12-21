@@ -17,7 +17,7 @@ std::vector<char> RATH::Pipeline::readFile(const std::string& fileName) {
 	std::ifstream file(fileName, std::ios::ate | std::ios::binary);
 
 	if (!file.is_open()) {
-		throw std::runtime_error("ERROR: vkPipeline.cpp -> readFile()");
+		throw std::runtime_error("ERROR: vkPipeline.cpp -> readFile(): " + fileName);
 	}
 
 	size fileSize = (size)file.tellg();

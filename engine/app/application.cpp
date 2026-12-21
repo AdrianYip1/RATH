@@ -32,8 +32,8 @@ RATH::Application::Application(const ApplicationConfig& config) :
 	device(std::make_unique<Device>(window->getWindow())),
 	swapchain(std::make_unique<Swapchain>(*device, toExtent(*window))),
 	pipeline(std::make_unique<Pipeline>(*device, GraphicsPipelineConfig{
-				.vertexShaderFilePath = "shaders/basic.vert.spv",
-				.fragmentShaderFilePath = "shaders/basic.frag.spv",
+				.vertexShaderFilePath = RATH_SHADER_DIR "/basic.vert.spv",
+				.fragmentShaderFilePath = RATH_SHADER_DIR "/basic.frag.spv",
 				.colorFormat = swapchain->getFormat(),
 			})),
 	render(std::make_unique<Render>(*device, *swapchain, *pipeline))

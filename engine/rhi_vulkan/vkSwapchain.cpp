@@ -42,7 +42,8 @@ VkSwapchainKHR RATH::Swapchain::createSwapchain(VkExtent2D desiredExtent, Device
 	VkSwapchainKHR swapchain = VK_NULL_HANDLE;
 
 	// Queue
-	QueueInfos qInfo = device.findQueueFamilies(device.getPhysicalDevice(), device.getSurface()).value();
+	QueueInfos qInfo = device.getQFamilyIdx().value();
+	//std::optional<QueueInfos> qInfo = device.findQueueFamilies(device.getPhysicalDevice(), device.getSurface()).value();
 	u32 queueFamilyIndices[] = { qInfo.graphicsQueueIdx.value(), qInfo.presentQueueIdx.value()};
 	bool isConcurrent = (qInfo.graphicsQueueIdx.value() != qInfo.presentQueueIdx.value());
 

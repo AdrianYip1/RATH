@@ -19,6 +19,7 @@ find_package(Vulkan REQUIRED)
 message(STATUS "GLSLC: ${Vulkan_GLSLC_EXECUTABLE}")
 
 set(SHADER_DIR ${CMAKE_CURRENT_SOURCE_DIR}/engine/shaders)
+set(SHADER_OUTPUT_DIR ${CMAKE_BINARY_DIR}/shaders)
 file(GLOB SHADER_SOURCES
     ${SHADER_DIR}/*.vert
     ${SHADER_DIR}/*.frag
@@ -26,22 +27,19 @@ file(GLOB SHADER_SOURCES
 
 set(SPV_FILES "")
 foreach(SHADER ${SHADER_SOURCES})
+    get_filename_component(SHADER_NAME ${SHADER} NAME)
+    set(SPV ${SHADER_OUTPUT_DIR}/${SHADER_NAME}.spv)
     add_custom_command(
-        OUTPUT ${SHADER}.spv
-        COMMAND ${Vulkan_GLSLC_EXECUTABLE} ${SHADER} -o ${SHADER}.spv
+        OUTPUT ${SPV}
+        COMMAND ${Vulkan_GLSLC_EXECUTABLE} ${SHADER} -o ${SPV}
         DEPENDS ${SHADER}
         COMMENT "compiling ${SHADER}")
-    list(APPEND SPV_FILES ${SHADER}.spv)
+    list(APPEND SPV_FILES ${SPV})
 endforeach()
 
 add_custom_target(shaders DEPENDS ${SPV_FILES})
 
-foreach(SPV ${SPV_FILES})
-    get_filename_component(SPV_NAME ${SPV} NAME)
-    add_custom_command(TARGET shaders POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${SPV} ${CMAKE_BINARY_DIR}/shaders/${SPV_NAME})
-endforeach()
-file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/shaders)
+file(MAKE_DIRECTORY ${SHADER_OUTPUT_DIR})
 
 add_library(stb INTERFACE)
 target_include_directories(stb INTERFACE external/stb)
@@ -58,14 +56,18 @@ add_library(rath_engine STATIC
 
 target_include_directories(rath_engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 
+# Absolute path, so shaders load no matter which directory rath is launched from
+target_compile_definitions(rath_engine PRIVATE "RATH_SHADER_DIR=\"${SHADER_OUTPUT_DIR}\"")
+
 target_link_libraries(rath_engine
     PUBLIC enginemath::enginemath
     PRIVATE glfw Vulkan::Vulkan)
 
 target_precompile_headers(rath_engine PRIVATE "engine/core/stdIncludes.hpp")
 
-add_executable(rath sandbox/main.cpp 
-"sandbox/visualizer.cpp")
+add_executable(rath
+    sandbox/main.cpp
+    sandbox/visualizer.cpp)
 
 target_link_libraries(rath PRIVATE rath_engine glfw Vulkan::Vulkan stb)
 

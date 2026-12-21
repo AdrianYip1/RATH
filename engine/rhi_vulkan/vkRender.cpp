@@ -244,7 +244,7 @@ void RATH::Render::recordCommandBuffer(const std::vector<std::unique_ptr<Buffer>
 }
 
 VkCommandPool RATH::Render::createCommandPool(Device& device) {
-	std::optional<QueueInfos> QFamilyIdx = device.findQueueFamilies(device.getPhysicalDevice(), device.getSurface());
+	std::optional<QueueInfos> QFamilyIdx = device.getQFamilyIdx();
 
 	VkCommandPoolCreateInfo poolCreateInfo = {
 		.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO,

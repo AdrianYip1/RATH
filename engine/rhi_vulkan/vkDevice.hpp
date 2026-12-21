@@ -38,6 +38,8 @@ namespace RATH {
 		VkQueue getPresentQ() { return presentQueue; };
 		VkQueue getComputeQ() { return computeQueue; };
 
+		std::optional<QueueInfos> getQFamilyIdx() { return findQueueFamilies(physicalDevice, surface); }
+
 		// One-off commands
 		VkCommandBuffer beginSingleTimeCommands();
 		void endSingleTimeCommands(VkCommandBuffer commandBuffer);
