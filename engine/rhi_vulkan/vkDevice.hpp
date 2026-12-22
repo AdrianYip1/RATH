@@ -39,6 +39,7 @@ namespace RATH {
 		VkQueue getComputeQ() { return computeQueue; };
 
 		std::optional<QueueInfos> getQFamilyIdx() { return findQueueFamilies(physicalDevice, surface); }
+		u32 findMemoryType(u32 typeFilter, VkMemoryPropertyFlags properties);
 
 		// One-off commands
 		VkCommandBuffer beginSingleTimeCommands();

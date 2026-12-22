@@ -79,7 +79,7 @@ VkDeviceMemory RATH::Buffer::allocateMemory(Device& device, VkBuffer buffer, VkM
 	VkMemoryAllocateInfo allocInfo{
 		.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
 		.allocationSize = memReq.size,
-		.memoryTypeIndex = findMemoryType(device.getPhysicalDevice(), memReq.memoryTypeBits, memoryProperties)
+		.memoryTypeIndex = device.findMemoryType(memReq.memoryTypeBits, memoryProperties)
 	};
 
 	VkDeviceMemory memory = VK_NULL_HANDLE;
@@ -91,16 +91,3 @@ VkDeviceMemory RATH::Buffer::allocateMemory(Device& device, VkBuffer buffer, VkM
 	return memory;
 }
 
-RATH::u32 RATH::Buffer::findMemoryType(VkPhysicalDevice physDevice, u32 typeFilter, VkMemoryPropertyFlags properties) {
-	// Available types of memory
-	VkPhysicalDeviceMemoryProperties memProperties;
-	vkGetPhysicalDeviceMemoryProperties(physDevice, &memProperties);
-
-	for (u32 i = 0; i < memProperties.memoryTypeCount; i++) {
-		if (typeFilter & (1 << i) && (memProperties.memoryTypes[i].propertyFlags & properties) == properties) {
-			return i;
-		}
-	}
-
-	throw std::runtime_error("ERROR: vkBuffer.cpp -> findMemoryType()");
-}
