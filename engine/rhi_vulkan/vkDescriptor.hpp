@@ -19,7 +19,15 @@ namespace RATH {
 	private:
 		Device& _device;
 		VkDescriptorSetLayout descriptorSetLayout = VK_NULL_HANDLE;
+		VkDescriptorPool descriptorPool = VK_NULL_HANDLE;
+		std::vector<VkDescriptorSet> descriptorSet;
+		std::vector<VkBuffer> buffers;
 
 		static VkDescriptorSetLayout createDescriptorSetLayout(Device& _device);
+		static VkDescriptorPool createDescriptorPool(Device& _device);
+		static std::vector<VkDescriptorSet> createDescriptorSet(Device& _device, 
+																VkDescriptorSetLayout descriptorSetLayout, 
+																VkDescriptorPool descriptorPool,
+																std::vector<VkBuffer> buffers);
 	};
 } // namespace RATH
