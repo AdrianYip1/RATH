@@ -13,7 +13,7 @@
 namespace RATH {
 	class Descriptor {
 	public:
-		Descriptor(Device& device);
+		Descriptor(Device& device, const descriptorConfig& config);
 		~Descriptor();
 		Descriptor(const Descriptor& other) = delete;
 		Descriptor& operator=(const Descriptor& other) = delete;
@@ -22,14 +22,13 @@ namespace RATH {
 		Device& _device;
 		VkDescriptorSetLayout descriptorSetLayout = VK_NULL_HANDLE;
 		VkDescriptorPool descriptorPool = VK_NULL_HANDLE;
-		std::vector<VkDescriptorSet> descriptorSet;
-		std::vector<VkBuffer> buffers;
+		std::vector<VkDescriptorSet> descriptorSets;
 
-		static VkDescriptorSetLayout createDescriptorSetLayout(Device& _device);
-		static VkDescriptorPool createDescriptorPool(Device& _device);
-		static std::vector<VkDescriptorSet> createDescriptorSet(Device& _device, 
+		static VkDescriptorSetLayout createDescriptorSetLayout(Device& _device, const descriptorConfig& config);
+		static VkDescriptorPool createDescriptorPool(Device& _device, const descriptorConfig& config);
+		static std::vector<VkDescriptorSet> createDescriptorSets(Device& _device, 
 																VkDescriptorSetLayout descriptorSetLayout, 
 																VkDescriptorPool descriptorPool,
-																std::vector<VkBuffer> buffers);
+																const descriptorConfig& config);
 	};
 } // namespace RATH

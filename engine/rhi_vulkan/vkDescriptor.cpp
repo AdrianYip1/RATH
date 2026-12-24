@@ -1,7 +1,9 @@
 #include "vkDescriptor.hpp"
 
-RATH::Descriptor::Descriptor(Device& device) :
-	_device(device), descriptorSetLayout(createDescriptorSetLayout(_device))
+RATH::Descriptor::Descriptor(Device& device, const descriptorConfig& config) :
+	_device(device), descriptorSetLayout(createDescriptorSetLayout(_device, config)),
+	descriptorPool(createDescriptorPool(_device, config)),
+	descriptorSets(createDescriptorSets(_device, descriptorSetLayout, descriptorPool, config))
 {
 
 }
@@ -11,13 +13,15 @@ RATH::Descriptor::~Descriptor() {
 	vkDestroyDescriptorSetLayout(_device.getDevice(), descriptorSetLayout, nullptr);
 }
 
-VkDescriptorSetLayout RATH::Descriptor::createDescriptorSetLayout(Device& _device) {
-	VkDescriptorSetLayoutBinding layoutBinding = {
-		.binding = 0,
-		.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, // probably take in params for this in ctor
-		.descriptorCount = 1,
-		.stageFlags = VK_SHADER_STAGE_VERTEX_BIT // from config
-	};
+VkDescriptorSetLayout RATH::Descriptor::createDescriptorSetLayout(Device& _device, const descriptorConfig& config) {
+	VkDescriptorSetLayoutBinding layoutBinding = std::visit([](const auto& config) {
+		return VkDescriptorSetLayoutBinding{
+			.binding = config.binding,
+			.descriptorType = config.descriptorType,
+			.descriptorCount = config.descriptorCount,
+			.stageFlags = config.stageFlags
+		};
+	}, config);
 
 	VkDescriptorSetLayoutCreateInfo layoutInfo = {
 		.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
@@ -32,11 +36,13 @@ VkDescriptorSetLayout RATH::Descriptor::createDescriptorSetLayout(Device& _devic
 	return layout;
 }
 
-VkDescriptorPool RATH::Descriptor::createDescriptorPool(Device& _device) {
-	VkDescriptorPoolSize poolSize = {
-		.type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, // take in params in ctor again
-		.descriptorCount = static_cast<u32>(MAX_FRAMES_IN_FLIGHT)
-	};
+VkDescriptorPool RATH::Descriptor::createDescriptorPool(Device& _device, const descriptorConfig& config) {
+	VkDescriptorPoolSize poolSize = std::visit([](const auto& config) {
+			return VkDescriptorPoolSize {
+				.type = config.descriptorType,
+				.descriptorCount = config.descriptorCount * static_cast<u32>(MAX_FRAMES_IN_FLIGHT)
+			};
+	}, config);
 
 	VkDescriptorPoolCreateInfo poolInfo = {
 		.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,
@@ -52,16 +58,16 @@ VkDescriptorPool RATH::Descriptor::createDescriptorPool(Device& _device) {
 	return pool;
 }
 
-std::vector<VkDescriptorSet> RATH::Descriptor::createDescriptorSet(Device& _device, 
+std::vector<VkDescriptorSet> RATH::Descriptor::createDescriptorSets(Device& _device, 
 																   VkDescriptorSetLayout descriptorSetLayout, 
 																   VkDescriptorPool descriptorPool,
-																   std::vector<VkBuffer> buffers) {
+																   const descriptorConfig& config) {
 	std::vector<VkDescriptorSetLayout> layouts(MAX_FRAMES_IN_FLIGHT, descriptorSetLayout);
 
 	VkDescriptorSetAllocateInfo allocInfo = {
 		.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO,
 		.descriptorPool = descriptorPool,
-		.descriptorSetCount = static_cast<u32>(MAX_FRAMES_IN_FLIGHT),
+		.descriptorSetCount = static_cast<u32>(MAX_FRAMES_IN_FLIGHT),	
 		.pSetLayouts = layouts.data()
 	};
 
@@ -72,24 +78,43 @@ std::vector<VkDescriptorSet> RATH::Descriptor::createDescriptorSet(Device& _devi
 
 	// populate the descriptors
 	for (size i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
-		VkDescriptorBufferInfo bufferInfo = {
-			.buffer = buffers[i],
-			.offset = 0,
-			.range = sizeof(u32) // PLACEHOLDER FOR NOW
-		};
+		VkDescriptorBufferInfo bufferInfo = {};
+		VkDescriptorImageInfo imageInfo = {};
 
 		VkWriteDescriptorSet descriptorWrite = {
 			.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
 			.dstSet = sets[i],
-			.dstBinding = 0,
-			.dstArrayElement = 0,
-			.descriptorCount = 1,
-			.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, // PLACEHOLDER
-
-			.pImageInfo = nullptr,
-			.pBufferInfo = &bufferInfo,
-			.pTexelBufferView = nullptr
+			.dstArrayElement = 0
 		};
+
+		if (std::holds_alternative<uniformConfig>(config)) {
+			const uniformConfig& uniform = std::get<uniformConfig>(config);
+			if (uniform.buffers.size() != MAX_FRAMES_IN_FLIGHT) {
+				throw std::runtime_error("uniformConfig doesn't have one buffer per frame in flight");
+			}
+
+			bufferInfo = {
+				.buffer = uniform.buffers[i],
+				.offset = 0,
+				.range = uniform.range
+			};
+			descriptorWrite.dstBinding = uniform.binding;
+			descriptorWrite.descriptorType = uniform.descriptorType;
+			descriptorWrite.descriptorCount = uniform.descriptorCount;
+			descriptorWrite.pBufferInfo = &bufferInfo;
+		}
+		else if (std::holds_alternative<textureConfig>(config)) {
+			const textureConfig& texture = std::get<textureConfig>(config);
+			imageInfo = {
+				.sampler = texture.sampler,
+				.imageView = texture.imageView,
+				.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+			};
+			descriptorWrite.dstBinding = texture.binding;
+			descriptorWrite.descriptorType = texture.descriptorType;
+			descriptorWrite.descriptorCount = texture.descriptorCount;
+			descriptorWrite.pImageInfo = &imageInfo;
+		}
 
 		vkUpdateDescriptorSets(_device.getDevice(), 1, &descriptorWrite, 0, nullptr);
 	}

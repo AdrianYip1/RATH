@@ -9,6 +9,8 @@
 #include <string>
 #include <span>
 
+#include <variant>
+
 // memory
 #include <memory>
 

@@ -9,13 +9,23 @@
 
 namespace RATH {
 	struct uniformConfig {
-		u32 binding = -1;
+		static constexpr VkDescriptorType descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+		u32 binding = 0;
 		u32 descriptorCount = 1; 
-		VkShaderStageFlags stageFlags; // vertex only, fragment only, both
+		VkShaderStageFlags stageFlags = 0; // vertex only, fragment only, both
+		std::vector<VkBuffer> buffers;
+		VkDeviceSize range = VK_WHOLE_SIZE;
 	};
 
 	struct textureConfig {
-
+		static constexpr VkDescriptorType descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+		u32 binding = 0;
+		u32 descriptorCount = 1;
+		VkShaderStageFlags stageFlags = 0;
+		VkImageView imageView = VK_NULL_HANDLE;
+		VkSampler sampler = VK_NULL_HANDLE;	
 	};
+
+	using descriptorConfig = std::variant<uniformConfig, textureConfig>;
 
 } // namespace RATH
