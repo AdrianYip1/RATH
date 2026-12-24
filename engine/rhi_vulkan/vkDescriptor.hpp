@@ -8,6 +8,8 @@
 
 #include "RATH_VULKAN_RHI_MACROS.hpp"
 
+#include "vkCommon.hpp"
+
 namespace RATH {
 	class Descriptor {
 	public:

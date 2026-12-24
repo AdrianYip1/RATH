@@ -16,7 +16,7 @@ VkDescriptorSetLayout RATH::Descriptor::createDescriptorSetLayout(Device& _devic
 		.binding = 0,
 		.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, // probably take in params for this in ctor
 		.descriptorCount = 1,
-		.stageFlags = VK_SHADER_STAGE_VERTEX_BIT
+		.stageFlags = VK_SHADER_STAGE_VERTEX_BIT // from config
 	};
 
 	VkDescriptorSetLayoutCreateInfo layoutInfo = {
