@@ -1,9 +1,9 @@
 #include "vkDescriptor.hpp"
 
-RATH::Descriptor::Descriptor(Device& device, const descriptorConfig& config) :
-	_device(device), descriptorSetLayout(createDescriptorSetLayout(_device, config)),
-	descriptorPool(createDescriptorPool(_device, config)),
-	descriptorSets(createDescriptorSets(_device, descriptorSetLayout, descriptorPool, config))
+RATH::Descriptor::Descriptor(Device& device, const std::vector<descriptorConfig>& configs) :
+	_device(device), descriptorSetLayout(createDescriptorSetLayout(_device, configs)),
+	descriptorPool(createDescriptorPool(_device, configs)),
+	descriptorSets(createDescriptorSets(_device, descriptorSetLayout, descriptorPool, configs))
 {
 
 }
@@ -13,7 +13,7 @@ RATH::Descriptor::~Descriptor() {
 	vkDestroyDescriptorSetLayout(_device.getDevice(), descriptorSetLayout, nullptr);
 }
 
-VkDescriptorSetLayout RATH::Descriptor::createDescriptorSetLayout(Device& _device, const descriptorConfig& config) {
+VkDescriptorSetLayout RATH::Descriptor::createDescriptorSetLayout(Device& _device, const std::vector<descriptorConfig>& configs) {
 	VkDescriptorSetLayoutBinding layoutBinding = std::visit([](const auto& config) {
 		return VkDescriptorSetLayoutBinding{
 			.binding = config.binding,
@@ -36,19 +36,25 @@ VkDescriptorSetLayout RATH::Descriptor::createDescriptorSetLayout(Device& _devic
 	return layout;
 }
 
-VkDescriptorPool RATH::Descriptor::createDescriptorPool(Device& _device, const descriptorConfig& config) {
-	VkDescriptorPoolSize poolSize = std::visit([](const auto& config) {
-			return VkDescriptorPoolSize {
+VkDescriptorPool RATH::Descriptor::createDescriptorPool(Device& _device, const std::vector<descriptorConfig>& configs) {
+	std::vector<VkDescriptorPoolSize> poolSizes;
+	poolSizes.reserve(configs.size());
+	
+	for (const auto& config : configs) {
+		VkDescriptorPoolSize poolSize = std::visit([](const auto& config) {
+			return VkDescriptorPoolSize{
 				.type = config.descriptorType,
 				.descriptorCount = config.descriptorCount * static_cast<u32>(MAX_FRAMES_IN_FLIGHT)
 			};
-	}, config);
+		}, config);
+		poolSizes.push_back(poolSize);
+	}
 
 	VkDescriptorPoolCreateInfo poolInfo = {
 		.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,
 		.maxSets = static_cast<u32>(MAX_FRAMES_IN_FLIGHT),
-		.poolSizeCount = 1,
-		.pPoolSizes = &poolSize
+		.poolSizeCount = static_cast<u32>(poolSizes.size()),
+		.pPoolSizes = poolSizes.data()
 	};
 
 	VkDescriptorPool pool = VK_NULL_HANDLE;
@@ -61,7 +67,7 @@ VkDescriptorPool RATH::Descriptor::createDescriptorPool(Device& _device, const d
 std::vector<VkDescriptorSet> RATH::Descriptor::createDescriptorSets(Device& _device, 
 																   VkDescriptorSetLayout descriptorSetLayout, 
 																   VkDescriptorPool descriptorPool,
-																   const descriptorConfig& config) {
+																   const std::vector<descriptorConfig>& configs) {
 	std::vector<VkDescriptorSetLayout> layouts(MAX_FRAMES_IN_FLIGHT, descriptorSetLayout);
 
 	VkDescriptorSetAllocateInfo allocInfo = {

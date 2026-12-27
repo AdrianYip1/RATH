@@ -8,6 +8,7 @@
 #include "RATH_VULKAN_RHI_MACROS.hpp"
 
 namespace RATH {
+	// descriptor configs start
 	struct uniformConfig {
 		static constexpr VkDescriptorType descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
 		u32 binding = 0;
@@ -27,5 +28,6 @@ namespace RATH {
 	};
 
 	using descriptorConfig = std::variant<uniformConfig, textureConfig>;
+	// descriptor configs end
 
 } // namespace RATH
