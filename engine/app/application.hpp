@@ -10,6 +10,7 @@ namespace RATH {
 	class Pipeline;
 	class Render;
 	class Buffer;
+	class Descriptor;
 
 	struct ApplicationConfig {
 		const char* title = "RATH";
@@ -38,6 +39,9 @@ namespace RATH {
 		std::unique_ptr<Swapchain> swapchain;
 		std::unique_ptr<Pipeline> pipeline;
 		std::unique_ptr<Render> render;
+		std::unique_ptr<Descriptor> descriptor;
+
+
 		std::vector<std::unique_ptr<Buffer>> vertexBuffers;
 		std::vector<std::unique_ptr<Buffer>> indexBuffers;
 

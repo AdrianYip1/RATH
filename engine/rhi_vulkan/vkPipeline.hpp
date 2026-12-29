@@ -7,15 +7,11 @@
 #include "vkDevice.hpp"
 
 #include "vkVertex.hpp"
+#include "vkCommon.hpp"
 
 #include "RATH_VULKAN_RHI_MACROS.hpp"
 
 namespace RATH {
-	struct GraphicsPipelineConfig {
-		std::string vertexShaderFilePath;
-		std::string fragmentShaderFilePath;
-		VkFormat colorFormat = VK_FORMAT_UNDEFINED;
-	};
 
 	class Pipeline {
 	public:
@@ -36,7 +32,7 @@ namespace RATH {
 		static std::vector<char> readFile(const std::string& fileName);
 		static std::vector<VkShaderModule> createShaderModules(Device& device, const std::vector<std::vector<char>>& code);
 
-		static VkPipelineLayout createPipelineLayout(Device& device);
+		static VkPipelineLayout createPipelineLayout(Device& device, const std::vector<VkDescriptorSetLayout>& setLayouts);
 		static VkPipeline createGraphicsPipeline(Device& device, const GraphicsPipelineConfig& config, VkPipelineLayout layout);
 	};
 } // namespace RATH

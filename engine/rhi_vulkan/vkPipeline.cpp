@@ -1,7 +1,7 @@
 #include "vkPipeline.hpp"
 
 RATH::Pipeline::Pipeline(Device& device, const GraphicsPipelineConfig& graphicsPipelineConfig) :
-	_device(device), pipelineLayout(createPipelineLayout(device)),
+	_device(device), pipelineLayout(createPipelineLayout(device, graphicsPipelineConfig.setLayouts)),
 	pipeline(createGraphicsPipeline(device, graphicsPipelineConfig, pipelineLayout))
 {
 
@@ -47,12 +47,14 @@ std::vector<VkShaderModule> RATH::Pipeline::createShaderModules(Device& device, 
 	return shaderModules;
 }
 
-VkPipelineLayout RATH::Pipeline::createPipelineLayout(Device& device) {
+VkPipelineLayout RATH::Pipeline::createPipelineLayout(Device& device, const std::vector<VkDescriptorSetLayout>& setLayouts) {
 	// Pipeline Layout
 	VkPipelineLayout pipelineLayout = VK_NULL_HANDLE;
 
 	VkPipelineLayoutCreateInfo pipelineLayoutCreateInfo = {
 		.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
+		.setLayoutCount = static_cast<u32>(setLayouts.size()),
+		.pSetLayouts = setLayouts.data()
 	};
 
 	VK_CHECK(vkCreatePipelineLayout(device.getDevice(), &pipelineLayoutCreateInfo, nullptr, &pipelineLayout));
@@ -85,7 +87,6 @@ VkPipeline RATH::Pipeline::createGraphicsPipeline(Device& device, const Graphics
 	VkPipelineShaderStageCreateInfo shaderStagesCreateInfo[] = { vertShaderStageInfo, fragShaderStageInfo };
 
 	// Vertex Input
-
 	auto vertexBindingDescription = Vertex::getBindingDescription();
 	auto vertexAttributeDescription = Vertex::getAttributeDescriptions();
 

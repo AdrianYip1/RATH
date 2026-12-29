@@ -9,6 +9,7 @@
 #include "../rhi_vulkan/vkRender.hpp"
 #include "../rhi_vulkan/vkBuffer.hpp"
 #include "../rhi_vulkan/vkVertex.hpp"
+#include "../rhi_vulkan/vkDescriptor.hpp"
 
 // HELPER CONVERSION FUNCTIONS
 static VkExtent2D toExtent(const RATH::Window& window) {
@@ -35,6 +36,7 @@ RATH::Application::Application(const ApplicationConfig& config) :
 				.vertexShaderFilePath = RATH_SHADER_DIR "/basic.vert.spv",
 				.fragmentShaderFilePath = RATH_SHADER_DIR "/basic.frag.spv",
 				.colorFormat = swapchain->getFormat(),
+				.setLayouts = { descriptor->getDescriptorSetLayout() }
 			})),
 	render(std::make_unique<Render>(*device, *swapchain, *pipeline))
 {
