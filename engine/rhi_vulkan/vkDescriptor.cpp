@@ -14,19 +14,27 @@ RATH::Descriptor::~Descriptor() {
 }
 
 VkDescriptorSetLayout RATH::Descriptor::createDescriptorSetLayout(Device& _device, const std::vector<descriptorConfig>& configs) {
-	VkDescriptorSetLayoutBinding layoutBinding = std::visit([](const auto& config) {
-		return VkDescriptorSetLayoutBinding{
-			.binding = config.binding,
-			.descriptorType = config.descriptorType,
-			.descriptorCount = config.descriptorCount,
-			.stageFlags = config.stageFlags
-		};
-	}, config);
+	std::vector<VkDescriptorSetLayoutBinding> bindings;
+	bindings.reserve(configs.size());
+	
+	for (const auto& config : configs) {
+		VkDescriptorSetLayoutBinding layoutBinding = std::visit([](const auto& config) {
+			return VkDescriptorSetLayoutBinding{
+				.binding = config.binding,
+				.descriptorType = config.descriptorType,
+				.descriptorCount = config.descriptorCount,
+				.stageFlags = config.stageFlags
+			};
+		}, config);
+		
+		bindings.push_back(layoutBinding);
+	}
 
+	
 	VkDescriptorSetLayoutCreateInfo layoutInfo = {
 		.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
-		.bindingCount = 1,
-		.pBindings = &layoutBinding
+		.bindingCount = static_cast<u32>(configs.size()),
+		.pBindings = bindings.data()
 	};
 
 	VkDescriptorSetLayout layout = VK_NULL_HANDLE;
@@ -84,45 +92,48 @@ std::vector<VkDescriptorSet> RATH::Descriptor::createDescriptorSets(Device& _dev
 
 	// populate the descriptors
 	for (size i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
-		VkDescriptorBufferInfo bufferInfo = {};
-		VkDescriptorImageInfo imageInfo = {};
+		for (const auto& config : configs) {
+			VkDescriptorBufferInfo bufferInfo = {};
+			VkDescriptorImageInfo imageInfo = {};
 
-		VkWriteDescriptorSet descriptorWrite = {
-			.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-			.dstSet = sets[i],
-			.dstArrayElement = 0
-		};
+			VkWriteDescriptorSet descriptorWrite = {
+				.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+				.dstSet = sets[i],
+				.dstArrayElement = 0
+			};
 
-		if (std::holds_alternative<uniformConfig>(config)) {
-			const uniformConfig& uniform = std::get<uniformConfig>(config);
-			if (uniform.buffers.size() != MAX_FRAMES_IN_FLIGHT) {
-				throw std::runtime_error("uniformConfig doesn't have one buffer per frame in flight");
+			if (std::holds_alternative<uniformConfig>(config)) {
+				const uniformConfig& uniform = std::get<uniformConfig>(config);
+				if (uniform.buffers.size() != MAX_FRAMES_IN_FLIGHT) {
+					throw std::runtime_error("uniformConfig doesn't have one buffer per frame in flight");
+				}
+
+				bufferInfo = {
+					.buffer = uniform.buffers[i],
+					.offset = 0,
+					.range = uniform.range
+				};
+
+				descriptorWrite.dstBinding = uniform.binding;
+				descriptorWrite.descriptorType = uniform.descriptorType;
+				descriptorWrite.descriptorCount = uniform.descriptorCount;
+				descriptorWrite.pBufferInfo = &bufferInfo;
+			}
+			else if (std::holds_alternative<textureConfig>(config)) {
+				const textureConfig& texture = std::get<textureConfig>(config);
+				imageInfo = {
+					.sampler = texture.sampler,
+					.imageView = texture.imageView,
+					.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+				};
+				descriptorWrite.dstBinding = texture.binding;
+				descriptorWrite.descriptorType = texture.descriptorType;
+				descriptorWrite.descriptorCount = texture.descriptorCount;
+				descriptorWrite.pImageInfo = &imageInfo;
 			}
 
-			bufferInfo = {
-				.buffer = uniform.buffers[i],
-				.offset = 0,
-				.range = uniform.range
-			};
-			descriptorWrite.dstBinding = uniform.binding;
-			descriptorWrite.descriptorType = uniform.descriptorType;
-			descriptorWrite.descriptorCount = uniform.descriptorCount;
-			descriptorWrite.pBufferInfo = &bufferInfo;
+			vkUpdateDescriptorSets(_device.getDevice(), 1, &descriptorWrite, 0, nullptr);
 		}
-		else if (std::holds_alternative<textureConfig>(config)) {
-			const textureConfig& texture = std::get<textureConfig>(config);
-			imageInfo = {
-				.sampler = texture.sampler,
-				.imageView = texture.imageView,
-				.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
-			};
-			descriptorWrite.dstBinding = texture.binding;
-			descriptorWrite.descriptorType = texture.descriptorType;
-			descriptorWrite.descriptorCount = texture.descriptorCount;
-			descriptorWrite.pImageInfo = &imageInfo;
-		}
-
-		vkUpdateDescriptorSets(_device.getDevice(), 1, &descriptorWrite, 0, nullptr);
 	}
 
 	return sets;
