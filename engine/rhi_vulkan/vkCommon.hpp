@@ -4,6 +4,7 @@
 #include <vulkan/vulkan.h>
 #include <engine/core/defines.hpp>
 #include <engine/core/stdIncludes.hpp>
+#include <enginemath/enginemath.hpp>
 
 #include "RATH_VULKAN_RHI_MACROS.hpp"
 
@@ -37,5 +38,9 @@ namespace RATH {
 
 	using descriptorConfig = std::variant<uniformConfig, textureConfig>;
 
+	// uniforms
+	struct UniformData {
+		enginemath::Mat4 transform;
+	};
 
 } // namespace RATH
